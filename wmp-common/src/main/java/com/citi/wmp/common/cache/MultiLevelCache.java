@@ -24,6 +24,7 @@ import java.util.function.Function;
  * @param <V> 缓存值类型
  * @author Wealth Management Platform Team
  */
+@Slf4j
 public class MultiLevelCache<K, V> {
 
     /**
@@ -67,10 +68,10 @@ public class MultiLevelCache<K, V> {
                 .expireAfterWrite(localExpireSeconds, TimeUnit.SECONDS)
                 .recordStats() // 启用统计
                 .build();
-        
 
-        System.out.println("初始化多级缓存: {}, 本地缓存大小: {}, 本地过期时间: {}秒, Redis过期时间: {}秒",
+        log.info("初始化多级缓存: {}, 本地缓存大小: {}, 本地过期时间: {}秒, Redis过期时间: {}秒",
                 cacheName, localMaxSize, localExpireSeconds, redisExpireSeconds);
+
     }
 
     /**
@@ -84,7 +85,7 @@ public class MultiLevelCache<K, V> {
         // 1. 查询本地缓存
         V value = localCache.getIfPresent(key);
         if (value != null) {
-            System.out.println("{}缓存本地命中: {}", cacheName, key);
+            log.info("{}缓存本地命中: {}", cacheName, key);
             return value;
         }
 
@@ -98,7 +99,7 @@ public class MultiLevelCache<K, V> {
                 return value;
             }
         } catch (Exception e) {
-            System.out.println("{}缓存Redis查询异常: {}", cacheName, e.getMessage());
+            log.info("{}缓存Redis查询异常: {}", cacheName, e.getMessage());
         }
 
         // 3. 缓存未命中，调用数据加载函数

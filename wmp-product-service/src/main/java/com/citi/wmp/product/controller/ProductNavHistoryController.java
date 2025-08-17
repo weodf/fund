@@ -34,7 +34,6 @@ import java.util.List;
 @RequestMapping("/api/v1/product-nav-history")
 @Tag(name = "产品净值历史管理", description = "产品净值历史的创建、查询、更新、删除等操作")
 @Validated
-@Slf4j
 @RequiredArgsConstructor
 public class ProductNavHistoryController {
 
@@ -50,7 +49,7 @@ public class ProductNavHistoryController {
     @Operation(summary = "添加产品净值历史", description = "添加新的产品净值历史记录")
     @PreAuthorize("hasAuthority('PRODUCT_NAV_CREATE')")
     public ApiResult<ProductNavHistoryDTO> addNavHistory(@Valid @RequestBody ProductNavHistoryRequest request) {
-        log.info("Adding product nav history: {} - {}", request.getProductCode(), request.getNavDate());
+        System.out.println("Adding product nav history: " + request.getProductCode() + " - " + request.getNavDate());
         ProductNavHistoryDTO navHistory = navHistoryService.addNavHistory(request);
         return ApiResult.success(navHistory);
     }
@@ -68,7 +67,7 @@ public class ProductNavHistoryController {
     public ApiResult<ProductNavHistoryDTO> updateNavHistory(
             @PathVariable("id") @NotNull(message = "净值历史ID不能为空") Long id,
             @Valid @RequestBody ProductNavHistoryRequest request) {
-        log.info("Updating product nav history: {}", id);
+        System.out.println("Updating product nav history: " + id);
         ProductNavHistoryDTO navHistory = navHistoryService.updateNavHistory(id, request);
         return ApiResult.success(navHistory);
     }
@@ -84,7 +83,7 @@ public class ProductNavHistoryController {
     @PreAuthorize("hasAuthority('PRODUCT_NAV_READ')")
     public ApiResult<ProductNavHistoryDTO> getNavHistory(
             @PathVariable("id") @NotNull(message = "净值历史ID不能为空") Long id) {
-        log.info("Getting product nav history: {}", id);
+        System.out.println("Getting product nav history: " + id);
         ProductNavHistoryDTO navHistory = navHistoryService.getNavHistoryById(id);
         return ApiResult.success(navHistory);
     }
@@ -108,8 +107,7 @@ public class ProductNavHistoryController {
             @RequestParam(value = "endDate", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             @Parameter(description = "结束日期") LocalDate endDate) {
-        log.info("Getting product nav history by productId: {}, startDate: {}, endDate: {}",
-                productId, startDate, endDate);
+        System.out.println("Getting product nav history by productId: " + productId + ", startDate: " + startDate + ", endDate: " + endDate);
         List<ProductNavHistoryDTO> navHistories = navHistoryService.getNavHistoryByProductId(productId, startDate, endDate);
         return ApiResult.success(navHistories);
     }
@@ -133,9 +131,8 @@ public class ProductNavHistoryController {
             @RequestParam(value = "endDate", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             @Parameter(description = "结束日期") LocalDate endDate) {
-        log.info("Getting product nav history by productCode: {}, startDate: {}, endDate: {}",
-                productCode, startDate, endDate);
-        List<ProductNavHistoryDTO> navHistories = navHistoryService.getNavHistoryByProductCode(productCode, startDate, endDate);
+        System.out.println("Getting product nav history by productCode: " + productCode + ", startDate: " + startDate + ", endDate: " + endDate);
+        List<ProductNavHistoryDTO> navHistories = navHistoryService.getNavHistoryByProductCode(productCode, startDate, endDate,);
         return ApiResult.success(navHistories);
     }
 
@@ -168,8 +165,7 @@ public class ProductNavHistoryController {
             @RequestParam(value = "endDate", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             @Parameter(description = "结束日期") LocalDate endDate) {
-        log.info("Getting product nav history by page: pageNum={}, pageSize={}, productId={}, productCode={}, startDate={}, endDate={}",
-                pageNum, pageSize, productId, productCode, startDate, endDate);
+        System.out.println("Getting product nav history by page: pageNum=" + pageNum + ", pageSize=" + pageSize + ", productId=" + productId + ", productCode=" + productCode + ", startDate=" + startDate + ", endDate=" + endDate);
         PageResult<ProductNavHistoryDTO> navHistories = navHistoryService.getNavHistoryByPage(
                 pageNum, pageSize, productId, productCode, startDate, endDate);
         return ApiResult.success(navHistories);
@@ -186,7 +182,7 @@ public class ProductNavHistoryController {
     @PreAuthorize("hasAuthority('PRODUCT_NAV_DELETE')")
     public ApiResult<Boolean> deleteNavHistory(
             @PathVariable("id") @NotNull(message = "净值历史ID不能为空") Long id) {
-        log.info("Deleting product nav history: {}", id);
+        System.out.println("Deleting product nav history: " + id);
         boolean result = navHistoryService.deleteNavHistory(id);
         return ApiResult.success(result);
     }
@@ -202,7 +198,7 @@ public class ProductNavHistoryController {
     @PreAuthorize("hasAuthority('PRODUCT_NAV_READ')")
     public ApiResult<ProductNavHistoryDTO> getLatestNavHistory(
             @PathVariable("productId") @NotNull(message = "产品ID不能为空") Long productId) {
-        log.info("Getting latest product nav history by productId: {}", productId);
+        System.out.println("Getting latest product nav history by productId: " + productId);
         ProductNavHistoryDTO navHistory = navHistoryService.getLatestNavHistory(productId);
         return ApiResult.success(navHistory);
     }
@@ -218,7 +214,7 @@ public class ProductNavHistoryController {
     @PreAuthorize("hasAuthority('PRODUCT_NAV_READ')")
     public ApiResult<ProductNavHistoryDTO> getLatestNavHistoryByCode(
             @PathVariable("productCode") @NotBlank(message = "产品代码不能为空") String productCode) {
-        log.info("Getting latest product nav history by productCode: {}", productCode);
+        System.out.println("Getting latest product nav history by productCode: " + productCode);
         ProductNavHistoryDTO navHistory = navHistoryService.getLatestNavHistoryByCode(productCode);
         return ApiResult.success(navHistory);
     }
@@ -253,7 +249,7 @@ public class ProductNavHistoryController {
             @PathVariable("period") @NotBlank(message = "周期不能为空") String period,
             @RequestParam(value = "limit", defaultValue = "10")
             @Parameter(description = "限制数量") Integer limit) {
-        log.info("Getting top gainers for period: {}, limit: {}", period, limit);
+        System.out.println("Getting top gainers for period: " + period + ", limit: " + limit);
         List<ProductDTO> products = navHistoryService.getTopGainers(period, limit);
         return ApiResult.success(products);
     }
@@ -272,7 +268,7 @@ public class ProductNavHistoryController {
             @PathVariable("period") @NotBlank(message = "周期不能为空") String period,
             @RequestParam(value = "limit", defaultValue = "10")
             @Parameter(description = "限制数量") Integer limit) {
-        log.info("Getting top losers for period: {}, limit: {}", period, limit);
+        System.out.println("Getting top losers for period: " + period + ", limit: " + limit);
         List<ProductDTO> products = navHistoryService.getTopLosers(period, limit);
         return ApiResult.success(products);
     }
@@ -318,7 +314,7 @@ public class ProductNavHistoryController {
             @RequestParam("navDate") @NotNull(message = "净值日期不能为空")
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             @Parameter(description = "净值日期") LocalDate navDate) {
-        log.info("Checking nav history exists: productCode={}, navDate={}", productCode, navDate);
+        System.out.println("Getting nav history exists: productCode=" + productCode + ", navDate=" + navDate);
         boolean exists = navHistoryService.isNavHistoryExists(productCode, navDate);
         return ApiResult.success(exists);
     }

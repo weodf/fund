@@ -16,8 +16,6 @@ import java.time.LocalDateTime;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
-@Data
 public class MarketPriceEvent implements Serializable {
 
     private static final long serialVersionUID = 1L;

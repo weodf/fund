@@ -1,7 +1,6 @@
 package com.citi.wmp.common.api;
 
 import org.springframework.web.context.request.RequestAttributes;
-import org.springframework.web.context.request.RequestContextHolder;
 
 public class RequestContextHolder {
     private static final String REQUEST_ID_ATTRIBUTE = "requestId";

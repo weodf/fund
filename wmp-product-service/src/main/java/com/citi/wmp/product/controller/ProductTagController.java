@@ -1,7 +1,6 @@
 package com.citi.wmp.product.controller;
 
 import com.citi.wmp.common.api.ApiResult;
-import com.citi.wmp.common.api.PageResult;
 import com.citi.wmp.product.dto.ProductTagDTO;
 import com.citi.wmp.product.dto.request.ProductTagRequest;
 import com.citi.wmp.product.service.ProductTagService;

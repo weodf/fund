@@ -37,7 +37,6 @@ import java.util.stream.Collectors;
  * @author Wealth Management Platform Team
  */
 @Service
-@Slf4j
 @RequiredArgsConstructor
 public class ProductNavHistoryServiceImpl implements ProductNavHistoryService {
 
@@ -71,8 +70,7 @@ public class ProductNavHistoryServiceImpl implements ProductNavHistoryService {
 
         // 保存净值历史
         ProductNavHistory savedNavHistory = navHistoryRepository.save(navHistory);
-        log.info("Added nav history: {}, date: {}, unitNav: {}", 
-                product.getProductCode(), savedNavHistory.getNavDate(), savedNavHistory.getUnitNav());
+        System.out.println("Added nav history: " + product.getProductCode() + ", date: " + savedNavHistory.getNavDate() + ", unitNav: " + savedNavHistory.getUnitNav());
 
         // 更新产品最新净值
         updateProductLatestNav(product, savedNavHistory.getUnitNav(), savedNavHistory.getAccumulatedNav());
@@ -140,8 +138,7 @@ public class ProductNavHistoryServiceImpl implements ProductNavHistoryService {
 
         // 保存更新后的净值历史
         ProductNavHistory updatedNavHistory = navHistoryRepository.save(navHistory);
-        log.info("Updated nav history: {}, date: {}, unitNav: {}", 
-                product.getProductCode(), updatedNavHistory.getNavDate(), updatedNavHistory.getUnitNav());
+        System.out.println("Updated nav history: " + product.getProductCode() + ", date: " + updatedNavHistory.getNavDate() + ", unitNav: " + updatedNavHistory.getUnitNav());
 
         // 如果是最新净值记录，更新产品最新净值
         Optional<ProductNavHistory> latestNav = navHistoryRepository.findTopByProductIdOrderByNavDateDesc(product.getId());
@@ -284,7 +281,7 @@ public class ProductNavHistoryServiceImpl implements ProductNavHistoryService {
 
         // 删除净值历史记录
         navHistoryRepository.delete(navHistory);
-        log.info("Deleted nav history: {}, date: {}", product.getProductCode(), navHistory.getNavDate());
+        System.out.println("Deleted nav history: " + product.getProductCode() + ", date: " + navHistory.getNavDate());
 
         // 如果删除的是最新净值记录，更新产品最新净值为次新净值
         Optional<ProductNavHistory> newLatestNav = navHistoryRepository.findTopByProductIdOrderByNavDateDesc(product.getId());
