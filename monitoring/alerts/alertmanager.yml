@@ -1,0 +1,244 @@
+global:
+  # SMTP配置
+  smtp_smarthost: 'localhost:587'
+  smtp_from: 'alerts@wmp.com'
+  smtp_auth_username: 'alerts@wmp.com'
+  smtp_auth_password: 'your-email-password'
+  smtp_require_tls: true
+
+  # 钉钉机器人配置
+  dingtalk_api_url: 'https://oapi.dingtalk.com/robot/send'
+  dingtalk_api_secret: 'your-dingtalk-secret'
+
+# 告警路由配置
+route:
+  group_by: ['alertname', 'cluster', 'service']
+  group_wait: 10s
+  group_interval: 10s
+  repeat_interval: 1h
+  receiver: 'default-receiver'
+  routes:
+    # 关键业务告警 - 立即通知
+    - match:
+        severity: critical
+      receiver: 'critical-alerts'
+      group_wait: 0s
+      repeat_interval: 5m
+      routes:
+        # 交易相关的关键告警
+        - match:
+            business_area: trading
+          receiver: 'trading-critical'
+        # 账户相关的关键告警
+        - match:
+            business_area: account
+          receiver: 'account-critical'
+        # 基础设施关键告警
+        - match_re:
+            component: '(redis|postgresql|mongodb|rabbitmq)'
+          receiver: 'infrastructure-critical'
+
+    # 警告级别告警
+    - match:
+        severity: warning
+      receiver: 'warning-alerts'
+      group_wait: 30s
+      repeat_interval: 30m
+      routes:
+        # 性能相关警告
+        - match_re:
+            alertname: '(HighCPUUsage|HighMemoryUsage|HighResponseTime)'
+          receiver: 'performance-warnings'
+        # 安全相关警告
+        - match_re:
+            security_type: '(authentication|api_abuse|authorization)'
+          receiver: 'security-warnings'
+
+    # 信息级别告警
+    - match:
+        severity: info
+      receiver: 'info-alerts'
+      group_wait: 5m
+      repeat_interval: 2h
+
+# 抑制规则
+inhibit_rules:
+  # 如果服务下线，抑制该服务的其他告警
+  - source_match:
+      alertname: ServiceDown
+    target_match_re:
+      alertname: '(HighCPUUsage|HighMemoryUsage|HighResponseTime)'
+    equal: ['service']
+
+  # 如果基础设施下线，抑制相关的业务告警
+  - source_match_re:
+      component: '(redis|postgresql|mongodb|rabbitmq)'
+    target_match_re:
+      business_area: '(trading|account|risk|notification)'
+    equal: ['instance']
+
+# 接收器配置
+receivers:
+  # 默认接收器
+  - name: 'default-receiver'
+    email_configs:
+      - to: 'ops-team@wmp.com'
+        subject: '[WMP] 告警通知 - {{ .GroupLabels.alertname }}'
+        body: |
+          告警详情:
+          {{ range .Alerts }}
+          - 告警名称: {{ .Annotations.summary }}
+          - 告警描述: {{ .Annotations.description }}
+          - 告警级别: {{ .Labels.severity }}
+          - 触发时间: {{ .StartsAt.Format "2006-01-02 15:04:05" }}
+          {{ end }}
+
+  # 关键告警接收器
+  - name: 'critical-alerts'
+    email_configs:
+      - to: 'ops-team@wmp.com,dev-team@wmp.com'
+        subject: '[WMP-CRITICAL] 🚨 关键告警 - {{ .GroupLabels.alertname }}'
+        body: |
+          ⚠️ 关键告警触发！
+          
+          {{ range .Alerts }}
+          📋 告警信息:
+          - 名称: {{ .Annotations.summary }}
+          - 描述: {{ .Annotations.description }}
+          - 服务: {{ .Labels.service | default "未知" }}
+          - 级别: {{ .Labels.severity }}
+          - 时间: {{ .StartsAt.Format "2006-01-02 15:04:05" }}
+          
+          🔗 Grafana链接: http://localhost:3000
+          🔗 Prometheus链接: http://localhost:9090
+          {{ end }}
+    webhook_configs:
+      - url: 'https://oapi.dingtalk.com/robot/send?access_token=your-dingtalk-token'
+        send_resolved: true
+        title: 'WMP关键告警'
+        text: |
+          ## 🚨 关键告警
+          {{ range .Alerts }}
+          **告警**: {{ .Annotations.summary }}
+          **描述**: {{ .Annotations.description }}
+          **级别**: {{ .Labels.severity }}
+          **时间**: {{ .StartsAt.Format "2006-01-02 15:04:05" }}
+          {{ end }}
+
+  # 交易关键告警
+  - name: 'trading-critical'
+    email_configs:
+      - to: 'trading-team@wmp.com,ops-team@wmp.com'
+        subject: '[WMP-TRADING] 🚨 交易系统关键告警'
+        body: |
+          🚨 交易系统关键告警！
+          
+          {{ range .Alerts }}
+          - 告警: {{ .Annotations.summary }}
+          - 描述: {{ .Annotations.description }}
+          - 时间: {{ .StartsAt.Format "2006-01-02 15:04:05" }}
+          {{ end }}
+          
+          请立即检查交易系统状态！
+    webhook_configs:
+      - url: 'https://oapi.dingtalk.com/robot/send?access_token=your-trading-dingtalk-token'
+        title: '交易系统告警'
+
+  # 账户关键告警
+  - name: 'account-critical'
+    email_configs:
+      - to: 'account-team@wmp.com,ops-team@wmp.com'
+        subject: '[WMP-ACCOUNT] 🚨 账户系统关键告警'
+        body: |
+          🚨 账户系统关键告警！
+          
+          {{ range .Alerts }}
+          - 告警: {{ .Annotations.summary }}
+          - 描述: {{ .Annotations.description }}
+          - 账户: {{ .Labels.account_id | default "未知" }}
+          - 时间: {{ .StartsAt.Format "2006-01-02 15:04:05" }}
+          {{ end }}
+          
+          请立即检查账户系统状态！
+
+  # 基础设施关键告警
+  - name: 'infrastructure-critical'
+    email_configs:
+      - to: 'infrastructure-team@wmp.com,ops-team@wmp.com'
+        subject: '[WMP-INFRA] 🚨 基础设施关键告警'
+        body: |
+          🚨 基础设施关键告警！
+          
+          {{ range .Alerts }}
+          - 组件: {{ .Labels.component }}
+          - 告警: {{ .Annotations.summary }}
+          - 描述: {{ .Annotations.description }}
+          - 时间: {{ .StartsAt.Format "2006-01-02 15:04:05" }}
+          {{ end }}
+          
+          请立即检查基础设施状态！
+
+  # 警告级别告警
+  - name: 'warning-alerts'
+    email_configs:
+      - to: 'ops-team@wmp.com'
+        subject: '[WMP-WARNING] ⚠️ 警告告警 - {{ .GroupLabels.alertname }}'
+        body: |
+          ⚠️ 警告级别告警
+          
+          {{ range .Alerts }}
+          - 告警: {{ .Annotations.summary }}
+          - 描述: {{ .Annotations.description }}
+          - 服务: {{ .Labels.service | default "未知" }}
+          - 时间: {{ .StartsAt.Format "2006-01-02 15:04:05" }}
+          {{ end }}
+
+  # 性能警告
+  - name: 'performance-warnings'
+    email_configs:
+      - to: 'performance-team@wmp.com'
+        subject: '[WMP-PERF] 📊 性能告警'
+        body: |
+          📊 性能告警通知
+          
+          {{ range .Alerts }}
+          - 服务: {{ .Labels.service }}
+          - 指标: {{ .Annotations.summary }}
+          - 当前值: {{ .Annotations.description }}
+          - 时间: {{ .StartsAt.Format "2006-01-02 15:04:05" }}
+          {{ end }}
+
+  # 安全警告
+  - name: 'security-warnings'
+    email_configs:
+      - to: 'security-team@wmp.com,ops-team@wmp.com'
+        subject: '[WMP-SECURITY] 🔒 安全告警'
+        body: |
+          🔒 安全告警通知
+          
+          {{ range .Alerts }}
+          - 类型: {{ .Labels.security_type }}
+          - 告警: {{ .Annotations.summary }}
+          - 描述: {{ .Annotations.description }}
+          - 时间: {{ .StartsAt.Format "2006-01-02 15:04:05" }}
+          {{ end }}
+          
+          请检查是否存在安全威胁！
+
+  # 信息级别告警
+  - name: 'info-alerts'
+    email_configs:
+      - to: 'ops-team@wmp.com'
+        subject: '[WMP-INFO] ℹ️ 信息通知'
+        body: |
+          ℹ️ 系统信息通知
+          
+          {{ range .Alerts }}
+          - 信息: {{ .Annotations.summary }}
+          - 详情: {{ .Annotations.description }}
+          - 时间: {{ .StartsAt.Format "2006-01-02 15:04:05" }}
+          {{ end }}
+
+# 模板配置
+templates:
+  - '/etc/alertmanager/templates/*.tmpl'

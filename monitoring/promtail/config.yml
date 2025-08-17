@@ -1,0 +1,281 @@
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /tmp/positions.yaml
+
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+
+scrape_configs:
+  # 系统日志收集
+  - job_name: system
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: varlogs
+          __path__: /var/log/*log
+
+  # Docker容器日志收集
+  - job_name: containers
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: containerlogs
+          __path__: /var/lib/docker/containers/*/*log
+    pipeline_stages:
+      - json:
+          expressions:
+            output: log
+            stream: stream
+            attrs:
+      - json:
+          expressions:
+            tag:
+          source: attrs
+      - regex:
+          expression: (?P<container_name>(?:[^|]*))
+          source: tag
+      - timestamp:
+          format: RFC3339Nano
+          source: time
+      - labels:
+          stream:
+          container_name:
+      - output:
+          source: output
+
+  # 微服务应用日志收集
+  - job_name: microservices
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: microservices
+          __path__: /var/log/wmp/*.log
+    pipeline_stages:
+      # 解析JSON格式的应用日志
+      - json:
+          expressions:
+            timestamp: timestamp
+            level: level
+            logger: logger
+            message: message
+            service: service
+            trace_id: traceId
+            span_id: spanId
+            user_id: userId
+            request_id: requestId
+      # 设置时间戳
+      - timestamp:
+          format: '2006-01-02T15:04:05.000Z'
+          source: timestamp
+      # 设置标签
+      - labels:
+          level:
+          service:
+          logger:
+      # 过滤敏感信息
+      - replace:
+          expression: '(password|token|secret|key)":\s*"[^"]*"'
+          replace: '$1":"***"'
+          source: message
+      # 输出处理后的消息
+      - output:
+          source: message
+
+  # 特定服务日志收集配置
+  - job_name: product-service
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: product-service
+          service: product-service
+          __path__: /var/log/wmp/product-service/*.log
+    pipeline_stages:
+      - json:
+          expressions:
+            timestamp: '@timestamp'
+            level: level
+            message: message
+            class: logger_name
+            thread: thread_name
+      - timestamp:
+          format: '2006-01-02T15:04:05.000Z'
+          source: timestamp
+      - labels:
+          level:
+          class:
+          thread:
+
+  - job_name: trading-service
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: trading-service
+          service: trading-service
+          __path__: /var/log/wmp/trading-service/*.log
+    pipeline_stages:
+      - json:
+          expressions:
+            timestamp: '@timestamp'
+            level: level
+            message: message
+            class: logger_name
+            thread: thread_name
+            order_id: orderId
+            user_id: userId
+      - timestamp:
+          format: '2006-01-02T15:04:05.000Z'
+          source: timestamp
+      - labels:
+          level:
+          class:
+          thread:
+
+  - job_name: account-service
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: account-service
+          service: account-service
+          __path__: /var/log/wmp/account-service/*.log
+    pipeline_stages:
+      - json:
+          expressions:
+            timestamp: '@timestamp'
+            level: level
+            message: message
+            class: logger_name
+            thread: thread_name
+            account_id: accountId
+            user_id: userId
+      - timestamp:
+          format: '2006-01-02T15:04:05.000Z'
+          source: timestamp
+      - labels:
+          level:
+          class:
+          thread:
+
+  - job_name: risk-service
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: risk-service
+          service: risk-service
+          __path__: /var/log/wmp/risk-service/*.log
+    pipeline_stages:
+      - json:
+          expressions:
+            timestamp: '@timestamp'
+            level: level
+            message: message
+            class: logger_name
+            thread: thread_name
+            risk_level: riskLevel
+            assessment_id: assessmentId
+      - timestamp:
+          format: '2006-01-02T15:04:05.000Z'
+          source: timestamp
+      - labels:
+          level:
+          class:
+          thread:
+          risk_level:
+
+  - job_name: notification-service
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: notification-service
+          service: notification-service
+          __path__: /var/log/wmp/notification-service/*.log
+    pipeline_stages:
+      - json:
+          expressions:
+            timestamp: '@timestamp'
+            level: level
+            message: message
+            class: logger_name
+            thread: thread_name
+            notification_id: notificationId
+            channel: channel
+            status: status
+      - timestamp:
+          format: '2006-01-02T15:04:05.000Z'
+          source: timestamp
+      - labels:
+          level:
+          class:
+          thread:
+          channel:
+          status:
+
+  # 错误日志特殊处理
+  - job_name: error-logs
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: error-logs
+          __path__: /var/log/wmp/**/error.log
+    pipeline_stages:
+      - json:
+          expressions:
+            timestamp: '@timestamp'
+            level: level
+            message: message
+            exception: exception
+            stack_trace: stackTrace
+            service: service
+      - timestamp:
+          format: '2006-01-02T15:04:05.000Z'
+          source: timestamp
+      - labels:
+          level:
+          service:
+      # 为错误日志添加特殊标记
+      - static_labels:
+          log_type: error
+
+  # 审计日志收集
+  - job_name: audit-logs
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: audit-logs
+          __path__: /var/log/wmp/**/audit.log
+    pipeline_stages:
+      - json:
+          expressions:
+            timestamp: '@timestamp'
+            action: action
+            user_id: userId
+            resource: resource
+            result: result
+            ip_address: ipAddress
+            user_agent: userAgent
+      - timestamp:
+          format: '2006-01-02T15:04:05.000Z'
+          source: timestamp
+      - labels:
+          action:
+          result:
+      # 为审计日志添加特殊标记
+      - static_labels:
+          log_type: audit
+
+# 限制配置
+limits_config:
+  readline_rate: 10000
+  readline_burst: 20000

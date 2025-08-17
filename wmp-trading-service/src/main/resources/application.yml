@@ -1,0 +1,67 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: wmp-trading-service
+
+  # 数据库配置
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://43.134.35.8:3306/wmp_trading?useUnicode=true&characterEncoding=utf8&useSSL=false
+    username: wmp_user
+    password: wmp_password
+
+  # Redis配置
+  redis:
+    host: 43.134.35.8
+    port: 6379
+    database: 0
+    timeout: 5000
+    lettuce:
+      pool:
+        max-active: 8
+        max-idle: 8
+        min-idle: 0
+        max-wait: -1
+
+  # Kafka配置
+  kafka:
+    bootstrap-servers: 43.134.35.8:9092
+    producer:
+      retries: 3
+      batch-size: 16384
+      buffer-memory: 33554432
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+    consumer:
+      group-id: ${spring.application.name}
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      max-poll-records: 500
+
+# 应用配置
+app:
+  trading:
+    # 订单配置
+    order:
+      expiration-minutes: 30
+      max-pending-orders: 100
+    # 风控配置
+    risk:
+      max-order-amount: 1000000
+      max-position-value: 5000000
+      max-leverage: 3
+
+# 日志配置
+logging:
+  level:
+    root: INFO
+    com.citi.wmp: DEBUG
+  file:
+    name: logs/wmp-trading-service.log
+    max-size: 100MB
+    max-history: 30

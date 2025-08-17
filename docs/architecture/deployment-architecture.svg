@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="800" height="600" viewBox="0 0 800 600">
+  <!-- 背景 -->
+  <rect width="800" height="600" fill="#f5f5f5"/>
+  
+  <!-- 标题 -->
+  <text x="400" y="30" font-family="Arial" font-size="24" text-anchor="middle" font-weight="bold">理财产品交易平台部署架构</text>
+  
+  <!-- 数据中心 -->
+  <g>
+    <!-- 纽约主数据中心 -->
+    <rect x="50" y="70" width="340" height="480" rx="10" ry="10" fill="#e6f7ff" stroke="#1890ff" stroke-width="2"/>
+    <text x="220" y="90" font-family="Arial" font-size="16" text-anchor="middle" font-weight="bold">纽约主数据中心</text>
+    
+    <!-- 新泽西灾备中心 -->
+    <rect x="410" y="70" width="340" height="480" rx="10" ry="10" fill="#f6ffed" stroke="#52c41a" stroke-width="2"/>
+    <text x="580" y="90" font-family="Arial" font-size="16" text-anchor="middle" font-weight="bold">新泽西灾备中心</text>
+  </g>
+  
+  <!-- OpenShift集群 - 纽约 -->
+  <g>
+    <rect x="70" y="110" width="300" height="420" rx="5" ry="5" fill="#fff" stroke="#d9d9d9" stroke-width="1"/>
+    <text x="220" y="130" font-family="Arial" font-size="14" text-anchor="middle">OpenShift集群</text>
+    
+    <!-- Master节点 -->
+    <rect x="90" y="150" width="260" height="60" rx="5" ry="5" fill="#f0f5ff" stroke="#adc6ff" stroke-width="1"/>
+    <text x="220" y="170" font-family="Arial" font-size="12" text-anchor="middle" font-weight="bold">Master节点 (3个)</text>
+    <text x="220" y="190" font-family="Arial" font-size="10" text-anchor="middle">集群管理、API服务、调度器</text>
+    
+    <!-- Worker节点 -->
+    <rect x="90" y="220" width="260" height="180" rx="5" ry="5" fill="#fff0f6" stroke="#ffadd2" stroke-width="1"/>
+    <text x="220" y="240" font-family="Arial" font-size="12" text-anchor="middle" font-weight="bold">Worker节点 (20个)</text>
+    
+    <!-- 微服务 -->
+    <rect x="100" y="260" width="110" height="30" rx="3" ry="3" fill="#f5f5f5" stroke="#d9d9d9" stroke-width="1"/>
+    <text x="155" y="280" font-family="Arial" font-size="10" text-anchor="middle">API Gateway (3个Pod)</text>
+    
+    <rect x="100" y="300" width="110" height="30" rx="3" ry="3" fill="#f5f5f5" stroke="#d9d9d9" stroke-width="1"/>
+    <text x="155" y="320" font-family="Arial" font-size="10" text-anchor="middle">Product Service (3个Pod)</text>
+    
+    <rect x="100" y="340" width="110" height="30" rx="3" ry="3" fill="#f5f5f5" stroke="#d9d9d9" stroke-width="1"/>
+    <text x="155" y="360" font-family="Arial" font-size="10" text-anchor="middle">Trading Service (5个Pod)</text>
+    
+    <rect x="230" y="260" width="110" height="30" rx="3" ry="3" fill="#f5f5f5" stroke="#d9d9d9" stroke-width="1"/>
+    <text x="285" y="280" font-family="Arial" font-size="10" text-anchor="middle">Account Service (3个Pod)</text>
+    
+    <rect x="230" y="300" width="110" height="30" rx="3" ry="3" fill="#f5f5f5" stroke="#d9d9d9" stroke-width="1"/>
+    <text x="285" y="320" font-family="Arial" font-size="10" text-anchor="middle">Risk Service (2个Pod)</text>
+    
+    <rect x="230" y="340" width="110" height="30" rx="3" ry="3" fill="#f5f5f5" stroke="#d9d9d9" stroke-width="1"/>
+    <text x="285" y="360" font-family="Arial" font-size="10" text-anchor="middle">Notification Service (2个Pod)</text>
+    
+    <!-- Infra节点 -->
+    <rect x="90" y="410" width="260" height="100" rx="5" ry="5" fill="#f9f0ff" stroke="#d3adf7" stroke-width="1"/>
+    <text x="220" y="430" font-family="Arial" font-size="12" text-anchor="middle" font-weight="bold">Infra节点 (5个)</text>
+    
+    <!-- 中间件 -->
+    <rect x="100" y="450" width="70" height="25" rx="3" ry="3" fill="#f5f5f5" stroke="#d9d9d9" stroke-width="1"/>
+    <text x="135" y="467" font-family="Arial" font-size="9" text-anchor="middle">Redis Cluster</text>
+    
+    <rect x="180" y="450" width="70" height="25" rx="3" ry="3" fill="#f5f5f5" stroke="#d9d9d9" stroke-width="1"/>
+    <text x="215" y="467" font-family="Arial" font-size="9" text-anchor="middle">Kafka</text>
+    
+    <rect x="260" y="450" width="70" height="25" rx="3" ry="3" fill="#f5f5f5" stroke="#d9d9d9" stroke-width="1"/>
+    <text x="295" y="467" font-family="Arial" font-size="9" text-anchor="middle">Elasticsearch</text>
+    
+    <rect x="100" y="480" width="70" height="25" rx="3" ry="3" fill="#f5f5f5" stroke="#d9d9d9" stroke-width="1"/>
+    <text x="135" y="497" font-family="Arial" font-size="9" text-anchor="middle">Prometheus</text>
+    
+    <rect x="180" y="480" width="70" height="25" rx="3" ry="3" fill="#f5f5f5" stroke="#d9d9d9" stroke-width="1"/>
+    <text x="215" y="497" font-family="Arial" font-size="9" text-anchor="middle">Grafana</text>
+    
+    <rect x="260" y="480" width="70" height="25" rx="3" ry="3" fill="#f5f5f5" stroke="#d9d9d9" stroke-width="1"/>
+    <text x="295" y="497" font-family="Arial" font-size="9" text-anchor="middle">Config Server</text>
+  </g>
+  
+  <!-- OpenShift集群 - 新泽西 (简化版) -->
+  <g>
+    <rect x="430" y="110" width="300" height="420" rx="5" ry="5" fill="#fff" stroke="#d9d9d9" stroke-width="1"/>
+    <text x="580" y="130" font-family="Arial" font-size="14" text-anchor="middle">OpenShift集群 (热备)</text>
+    
+    <!-- Master节点 -->
+    <rect x="450" y="150" width="260" height="60" rx="5" ry="5" fill="#f0f5ff" stroke="#adc6ff" stroke-width="1"/>
+    <text x="580" y="170" font-family="Arial" font-size="12" text-anchor="middle" font-weight="bold">Master节点 (3个)</text>
+    <text x="580" y="190" font-family="Arial" font-size="10" text-anchor="middle">集群管理、API服务、调度器</text>
+    
+    <!-- Worker节点 -->
+    <rect x="450" y="220" width="260" height="180" rx="5" ry="5" fill="#fff0f6" stroke="#ffadd2" stroke-width="1"/>
+    <text x="580" y="240" font-family="Arial" font-size="12" text-anchor="middle" font-weight="bold">Worker节点 (20个)</text>
+    <text x="580" y="310" font-family="Arial" font-size="14" text-anchor="middle" font-style="italic">热备状态</text>
+    
+    <!-- Infra节点 -->
+    <rect x="450" y="410" width="260" height="100" rx="5" ry="5" fill="#f9f0ff" stroke="#d3adf7" stroke-width="1"/>
+    <text x="580" y="430" font-family="Arial" font-size="12" text-anchor="middle" font-weight="bold">Infra节点 (5个)</text>
+    <text x="580" y="470" font-family="Arial" font-size="14" text-anchor="middle" font-style="italic">数据同步</text>
+  </g>
+  
+  <!-- 数据同步箭头 -->
+  <g>
+    <line x1="370" y1="300" x2="430" y2="300" stroke="#1890ff" stroke-width="2" stroke-dasharray="5,5"/>
+    <polygon points="425,295 435,300 425,305" fill="#1890ff"/>
+    <text x="400" y="290" font-family="Arial" font-size="10" text-anchor="middle">数据同步</text>
+  </g>
+  
+  <!-- 外部连接 -->
+  <g>
+    <!-- 负载均衡器 -->
+    <rect x="220" y="40" width="120" height="30" rx="15" ry="15" fill="#fff" stroke="#1890ff" stroke-width="2"/>
+    <text x="280" y="60" font-family="Arial" font-size="12" text-anchor="middle">F5负载均衡器</text>
+    
+    <!-- 连接线 -->
+    <line x1="280" y1="70" x2="280" y2="110" stroke="#1890ff" stroke-width="2"/>
+    <polygon points="275,105 280,115 285,105" fill="#1890ff"/>
+    
+    <!-- 数据库 -->
+    <rect x="90" y="550" width="100" height="30" rx="5" ry="5" fill="#e6f7ff" stroke="#1890ff" stroke-width="1"/>
+    <text x="140" y="570" font-family="Arial" font-size="12" text-anchor="middle">MySQL集群</text>
+    
+    <rect x="200" y="550" width="100" height="30" rx="5" ry="5" fill="#e6f7ff" stroke="#1890ff" stroke-width="1"/>
+    <text x="250" y="570" font-family="Arial" font-size="12" text-anchor="middle">Oracle 19c</text>
+    
+    <rect x="450" y="550" width="100" height="30" rx="5" ry="5" fill="#f6ffed" stroke="#52c41a" stroke-width="1"/>
+    <text x="500" y="570" font-family="Arial" font-size="12" text-anchor="middle">MySQL备份</text>
+    
+    <rect x="560" y="550" width="100" height="30" rx="5" ry="5" fill="#f6ffed" stroke="#52c41a" stroke-width="1"/>
+    <text x="610" y="570" font-family="Arial" font-size="12" text-anchor="middle">Oracle备份</text>
+    
+    <!-- 数据库连接线 -->
+    <line x1="140" y1="530" x2="140" y2="550" stroke="#1890ff" stroke-width="1"/>
+    <line x1="250" y1="530" x2="250" y2="550" stroke="#1890ff" stroke-width="1"/>
+    <line x1="500" y1="530" x2="500" y2="550" stroke="#52c41a" stroke-width="1"/>
+    <line x1="610" y1="530" x2="610" y2="550" stroke="#52c41a" stroke-width="1"/>
+    
+    <!-- 数据库同步 -->
+    <line x1="190" y1="565" x2="450" y2="565" stroke="#1890ff" stroke-width="1" stroke-dasharray="5,5"/>
+    <polygon points="445,560 455,565 445,570" fill="#1890ff"/>
+    
+    <line x1="300" y1="565" x2="560" y2="565" stroke="#1890ff" stroke-width="1" stroke-dasharray="5,5"/>
+    <polygon points="555,560 565,565 555,570" fill="#1890ff"/>
+  </g>
+  
+  <!-- 图例 -->
+  <g transform="translate(650, 20)">
+    <rect x="0" y="0" width="130" height="100" rx="5" ry="5" fill="white" stroke="#d9d9d9" stroke-width="1"/>
+    <text x="65" y="20" font-family="Arial" font-size="12" text-anchor="middle" font-weight="bold">图例</text>
+    
+    <rect x="10" y="30" width="20" height="10" fill="#e6f7ff" stroke="#1890ff" stroke-width="1"/>
+    <text x="40" y="40" font-family="Arial" font-size="10" text-anchor="start">主数据中心</text>
+    
+    <rect x="10" y="50" width="20" height="10" fill="#f6ffed" stroke="#52c41a" stroke-width="1"/>
+    <text x="40" y="60" font-family="Arial" font-size="10" text-anchor="start">灾备中心</text>
+    
+    <rect x="10" y="70" width="20" height="10" fill="#f5f5f5" stroke="#d9d9d9" stroke-width="1"/>
+    <text x="40" y="80" font-family="Arial" font-size="10" text-anchor="start">服务/组件</text>
+    
+    <line x1="10" y1="90" x2="30" y2="90" stroke="#1890ff" stroke-width="1" stroke-dasharray="5,5"/>
+    <text x="40" y="95" font-family="Arial" font-size="10" text-anchor="start">数据同步</text>
+  </g>
+  
+  <!-- 性能指标 -->
+  <g transform="translate(650, 130)">
+    <rect x="0" y="0" width="130" height="120" rx="5" ry="5" fill="white" stroke="#d9d9d9" stroke-width="1"/>
+    <text x="65" y="20" font-family="Arial" font-size="12" text-anchor="middle" font-weight="bold">性能指标</text>
+    
+    <text x="10" y="40" font-family="Arial" font-size="10" text-anchor="start">• TPS: 10,000</text>
+    <text x="10" y="60" font-family="Arial" font-size="10" text-anchor="start">• 日交易量: 50万笔</text>
+    <text x="10" y="80" font-family="Arial" font-size="10" text-anchor="start">• P99 < 200ms</text>
+    <text x="10" y="100" font-family="Arial" font-size="10" text-anchor="start">• P95 < 100ms</text>
+    <text x="10" y="120" font-family="Arial" font-size="10" text-anchor="start">• 可用性: 99.95%</text>
+  </g>
+</svg>

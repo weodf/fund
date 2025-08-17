@@ -1,0 +1,38 @@
+apiVersion: 1
+
+providers:
+  # 微服务监控仪表板
+  - name: 'WMP Microservices'
+    orgId: 1
+    folder: 'WMP Monitoring'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    allowUiUpdates: true
+    options:
+      path: /etc/grafana/provisioning/dashboards
+      foldersFromFilesStructure: true
+
+  # 业务指标仪表板
+  - name: 'WMP Business Metrics'
+    orgId: 1
+    folder: 'Business Analytics'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    allowUiUpdates: true
+    options:
+      path: /etc/grafana/provisioning/dashboards
+      foldersFromFilesStructure: true
+
+  # 基础设施监控仪表板
+  - name: 'WMP Infrastructure'
+    orgId: 1
+    folder: 'Infrastructure'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    allowUiUpdates: true
+    options:
+      path: /etc/grafana/provisioning/dashboards
+      foldersFromFilesStructure: true

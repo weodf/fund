@@ -1,0 +1,206 @@
+groups:
+  - name: microservices.rules
+    rules:
+      # 微服务健康状态告警
+      - alert: ServiceDown
+        expr: up{job=~".*-service"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: "{{ $labels.job }}"
+        annotations:
+          summary: "微服务 {{ $labels.job }} 已下线"
+          description: "微服务 {{ $labels.job }} 在过去1分钟内无法访问"
+
+      # CPU使用率告警
+      - alert: HighCPUUsage
+        expr: rate(process_cpu_seconds_total{job=~".*-service"}[5m]) * 100 > 80
+        for: 5m
+        labels:
+          severity: warning
+          service: "{{ $labels.job }}"
+        annotations:
+          summary: "微服务 {{ $labels.job }} CPU使用率过高"
+          description: "微服务 {{ $labels.job }} CPU使用率已超过80%，当前值: {{ $value }}%"
+
+      # 内存使用率告警
+      - alert: HighMemoryUsage
+        expr: (jvm_memory_used_bytes{job=~".*-service", area="heap"} / jvm_memory_max_bytes{job=~".*-service", area="heap"}) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          service: "{{ $labels.job }}"
+        annotations:
+          summary: "微服务 {{ $labels.job }} 内存使用率过高"
+          description: "微服务 {{ $labels.job }} 堆内存使用率已超过85%，当前值: {{ $value }}%"
+
+      # 响应时间告警
+      - alert: HighResponseTime
+        expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{job=~".*-service"}[5m])) > 2
+        for: 3m
+        labels:
+          severity: warning
+          service: "{{ $labels.job }}"
+        annotations:
+          summary: "微服务 {{ $labels.job }} 响应时间过长"
+          description: "微服务 {{ $labels.job }} P95响应时间超过2秒，当前值: {{ $value }}秒"
+
+      # 错误率告警
+      - alert: HighErrorRate
+        expr: (rate(http_requests_total{job=~".*-service", status=~"5.."}[5m]) / rate(http_requests_total{job=~".*-service"}[5m])) * 100 > 5
+        for: 3m
+        labels:
+          severity: critical
+          service: "{{ $labels.job }}"
+        annotations:
+          summary: "微服务 {{ $labels.job }} 错误率过高"
+          description: "微服务 {{ $labels.job }} 5xx错误率超过5%，当前值: {{ $value }}%"
+
+  - name: business.rules
+    rules:
+      # 交易失败率告警
+      - alert: HighTradingFailureRate
+        expr: (rate(trading_orders_total{status="failed"}[5m]) / rate(trading_orders_total[5m])) * 100 > 10
+        for: 2m
+        labels:
+          severity: critical
+          business_area: trading
+        annotations:
+          summary: "交易失败率过高"
+          description: "交易失败率超过10%，当前值: {{ $value }}%"
+
+      # 风险评估延迟告警
+      - alert: RiskAssessmentDelay
+        expr: histogram_quantile(0.95, rate(risk_assessment_duration_seconds_bucket[5m])) > 5
+        for: 3m
+        labels:
+          severity: warning
+          business_area: risk
+        annotations:
+          summary: "风险评估处理时间过长"
+          description: "风险评估P95处理时间超过5秒，当前值: {{ $value }}秒"
+
+      # 通知发送失败告警
+      - alert: NotificationFailure
+        expr: rate(notifications_sent_total{status="failed"}[5m]) > 10
+        for: 1m
+        labels:
+          severity: warning
+          business_area: notification
+        annotations:
+          summary: "通知发送失败率过高"
+          description: "通知发送失败数量超过每分钟10次，当前值: {{ $value }}/min"
+
+      # 账户余额异常告警
+      - alert: NegativeAccountBalance
+        expr: account_balance < 0
+        for: 0m
+        labels:
+          severity: critical
+          business_area: account
+        annotations:
+          summary: "检测到负账户余额"
+          description: "账户 {{ $labels.account_id }} 余额为负数: {{ $value }}"
+
+  - name: infrastructure.rules
+    rules:
+      # Redis连接告警
+      - alert: RedisDown
+        expr: redis_up == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: redis
+        annotations:
+          summary: "Redis服务不可用"
+          description: "Redis服务已下线超过1分钟"
+
+      # PostgreSQL连接告警
+      - alert: PostgreSQLDown
+        expr: pg_up == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: postgresql
+        annotations:
+          summary: "PostgreSQL服务不可用"
+          description: "PostgreSQL服务已下线超过1分钟"
+
+      # MongoDB连接告警
+      - alert: MongoDBDown
+        expr: mongodb_up == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: mongodb
+        annotations:
+          summary: "MongoDB服务不可用"
+          description: "MongoDB服务已下线超过1分钟"
+
+      # RabbitMQ连接告警
+      - alert: RabbitMQDown
+        expr: rabbitmq_up == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: rabbitmq
+        annotations:
+          summary: "RabbitMQ服务不可用"
+          description: "RabbitMQ服务已下线超过1分钟"
+
+      # 磁盘空间告警
+      - alert: DiskSpaceHigh
+        expr: (node_filesystem_avail_bytes / node_filesystem_size_bytes) * 100 < 10
+        for: 5m
+        labels:
+          severity: warning
+          component: filesystem
+        annotations:
+          summary: "磁盘空间不足"
+          description: "磁盘 {{ $labels.device }} 可用空间少于10%，当前值: {{ $value }}%"
+
+      # 网络连接数告警
+      - alert: HighNetworkConnections
+        expr: node_netstat_Tcp_CurrEstab > 1000
+        for: 5m
+        labels:
+          severity: warning
+          component: network
+        annotations:
+          summary: "TCP连接数过高"
+          description: "当前TCP连接数超过1000，当前值: {{ $value }}"
+
+  - name: security.rules
+    rules:
+      # 登录失败率告警
+      - alert: HighLoginFailureRate
+        expr: rate(login_attempts_total{status="failed"}[5m]) > 50
+        for: 2m
+        labels:
+          severity: warning
+          security_type: authentication
+        annotations:
+          summary: "登录失败率异常"
+          description: "登录失败次数超过每分钟50次，可能存在暴力破解攻击"
+
+      # API调用频率异常告警
+      - alert: SuspiciousAPIActivity
+        expr: rate(http_requests_total{job=~".*-service"}[1m]) > 1000
+        for: 1m
+        labels:
+          severity: warning
+          security_type: api_abuse
+        annotations:
+          summary: "API调用频率异常"
+          description: "服务 {{ $labels.job }} API调用频率超过每分钟1000次，当前值: {{ $value }}/min"
+
+      # 权限拒绝告警
+      - alert: HighPermissionDeniedRate
+        expr: rate(http_requests_total{job=~".*-service", status="403"}[5m]) > 10
+        for: 2m
+        labels:
+          severity: warning
+          security_type: authorization
+        annotations:
+          summary: "权限拒绝率过高"
+          description: "服务 {{ $labels.job }} 权限拒绝(403)请求超过每分钟10次"

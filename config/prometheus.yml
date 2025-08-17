@@ -1,0 +1,212 @@
+# Prometheus 配置文件
+# 财富管理平台监控配置
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: 'wmp-dev'
+    environment: 'development'
+
+# 规则文件配置
+rule_files:
+  - "rules/*.yml"
+
+# 告警管理器配置
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+          # - alertmanager:9093
+
+# 抓取配置
+scrape_configs:
+  # Prometheus 自身监控
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+    scrape_interval: 5s
+    metrics_path: /metrics
+
+  # Consul 服务发现
+  - job_name: 'consul'
+    static_configs:
+      - targets: ['consul:8500']
+    scrape_interval: 10s
+    metrics_path: /v1/agent/metrics
+    params:
+      format: ['prometheus']
+
+  # 基础设施监控
+  - job_name: 'infrastructure'
+    static_configs:
+      - targets:
+        - 'postgres:5432'
+        - 'mongodb:27017'
+        - 'redis:6379'
+        - 'rabbitmq:15672'
+    scrape_interval: 30s
+
+  # PostgreSQL 监控
+  - job_name: 'postgres'
+    static_configs:
+      - targets: ['postgres-exporter:9187']
+    scrape_interval: 30s
+
+  # MongoDB 监控
+  - job_name: 'mongodb'
+    static_configs:
+      - targets: ['mongodb-exporter:9216']
+    scrape_interval: 30s
+
+  # Redis 监控
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['redis-exporter:9121']
+    scrape_interval: 30s
+
+  # RabbitMQ 监控
+  - job_name: 'rabbitmq'
+    static_configs:
+      - targets: ['rabbitmq:15692']
+    scrape_interval: 30s
+    metrics_path: /metrics
+
+  # Kong API Gateway 监控
+  - job_name: 'kong'
+    static_configs:
+      - targets: ['kong:8001']
+    scrape_interval: 30s
+    metrics_path: /metrics
+
+  # 微服务监控 - 通过 Consul 服务发现
+  - job_name: 'microservices'
+    consul_sd_configs:
+      - server: 'consul:8500'
+        services: []
+    relabel_configs:
+      - source_labels: [__meta_consul_service]
+        target_label: service
+      - source_labels: [__meta_consul_service_id]
+        target_label: instance
+      - source_labels: [__meta_consul_node]
+        target_label: node
+      - source_labels: [__meta_consul_tags]
+        target_label: tags
+        regex: ',(.*)'
+      - source_labels: [__meta_consul_service_port]
+        target_label: __address__
+        regex: '(.*)'
+        replacement: '${1}'
+    scrape_interval: 15s
+    metrics_path: /actuator/prometheus
+
+  # Product Service 静态配置（开发环境备用）
+  - job_name: 'product-service'
+    static_configs:
+      - targets: ['product-service:8080']
+    scrape_interval: 15s
+    metrics_path: /actuator/prometheus
+    scrape_timeout: 10s
+
+  # Trading Service
+  - job_name: 'trading-service'
+    static_configs:
+      - targets: ['trading-service:8080']
+    scrape_interval: 15s
+    metrics_path: /actuator/prometheus
+    scrape_timeout: 10s
+
+  # Account Service
+  - job_name: 'account-service'
+    static_configs:
+      - targets: ['account-service:8080']
+    scrape_interval: 15s
+    metrics_path: /actuator/prometheus
+    scrape_timeout: 10s
+
+  # Risk Service
+  - job_name: 'risk-service'
+    static_configs:
+      - targets: ['risk-service:8080']
+    scrape_interval: 15s
+    metrics_path: /actuator/prometheus
+    scrape_timeout: 10s
+
+  # Notification Service
+  - job_name: 'notification-service'
+    static_configs:
+      - targets: ['notification-service:8080']
+    scrape_interval: 15s
+    metrics_path: /actuator/prometheus
+    scrape_timeout: 10s
+
+  # JVM 监控
+  - job_name: 'jvm-metrics'
+    consul_sd_configs:
+      - server: 'consul:8500'
+        services: ['product-service', 'trading-service', 'account-service', 'risk-service', 'notification-service']
+    relabel_configs:
+      - source_labels: [__meta_consul_service]
+        target_label: service
+      - source_labels: [__meta_consul_service_address]
+        target_label: __address__
+        regex: '(.*)'
+        replacement: '${1}:8080'
+    scrape_interval: 30s
+    metrics_path: /actuator/prometheus
+    params:
+      collect[]:
+        - jvm_memory_used_bytes
+        - jvm_memory_max_bytes
+        - jvm_gc_collection_seconds
+        - jvm_threads_current
+        - process_cpu_seconds_total
+
+  # 应用健康检查监控
+  - job_name: 'health-checks'
+    consul_sd_configs:
+      - server: 'consul:8500'
+        services: []
+    relabel_configs:
+      - source_labels: [__meta_consul_service]
+        target_label: service
+      - source_labels: [__meta_consul_service_address]
+        target_label: __address__
+        regex: '(.*)'
+        replacement: '${1}:8080'
+    scrape_interval: 60s
+    metrics_path: /actuator/health
+    scrape_timeout: 30s
+
+  # 自定义业务指标
+  - job_name: 'business-metrics'
+    static_configs:
+      - targets:
+        - 'product-service:8080'
+        - 'trading-service:8080'
+        - 'account-service:8080'
+        - 'risk-service:8080'
+        - 'notification-service:8080'
+    scrape_interval: 30s
+    metrics_path: /actuator/prometheus
+    params:
+      collect[]:
+        - http_requests_total
+        - http_request_duration_seconds
+        - business_transactions_total
+        - business_errors_total
+        - cache_hits_total
+        - cache_misses_total
+
+# 远程写入配置（可选）
+# remote_write:
+#   - url: "http://remote-storage:9201/write"
+#     queue_config:
+#       max_samples_per_send: 1000
+#       max_shards: 200
+#       capacity: 2500
+
+# 远程读取配置（可选）
+# remote_read:
+#   - url: "http://remote-storage:9201/read"

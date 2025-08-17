@@ -1,0 +1,288 @@
+server:
+  port: 8083
+  servlet:
+    context-path: /risk-service
+
+spring:
+  application:
+    name: wmp-risk-service
+  
+  profiles:
+    active: dev
+  
+  datasource:
+    url: jdbc:mysql://43.134.35.8:3306/wmp_risk?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: ${DB_USERNAME:wmp_user}
+    password: ${DB_PASSWORD:wmp_password}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      idle-timeout: 300000
+      connection-timeout: 20000
+      max-lifetime: 1200000
+  
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQL8Dialect
+        format_sql: true
+        use_sql_comments: true
+        jdbc:
+          batch_size: 20
+        order_inserts: true
+        order_updates: true
+  
+  redis:
+    host: ${REDIS_HOST:43.134.35.8}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD:wmp_password}
+    database: 3
+    timeout: 2000ms
+    lettuce:
+      pool:
+        max-active: 8
+        max-idle: 8
+        min-idle: 0
+        max-wait: -1ms
+  
+  kafka:
+    bootstrap-servers: ${KAFKA_SERVERS:43.134.35.8:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      retries: 3
+      batch-size: 16384
+      linger-ms: 1
+      buffer-memory: 33554432
+    consumer:
+      group-id: wmp-risk-service
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      properties:
+        spring.json.trusted.packages: "com.citi.wmp.*"
+    listener:
+      ack-mode: manual_immediate
+      concurrency: 3
+  
+  cache:
+    type: redis
+    redis:
+      time-to-live: 600000
+      cache-null-values: false
+  
+  cloud:
+    config:
+      uri: ${CONFIG_SERVER_URI:http://localhost:8888}
+      fail-fast: true
+      retry:
+        initial-interval: 1000
+        max-attempts: 6
+        max-interval: 2000
+        multiplier: 1.1
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_SERVER:http://localhost:8761/eureka/}
+    fetch-registry: true
+    register-with-eureka: true
+    healthcheck:
+      enabled: true
+  instance:
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 30
+    lease-expiration-duration-in-seconds: 90
+    metadata-map:
+      version: 1.0.0
+      environment: ${spring.profiles.active}
+
+feign:
+  client:
+    config:
+      default:
+        connect-timeout: 5000
+        read-timeout: 10000
+        logger-level: basic
+  hystrix:
+    enabled: true
+  compression:
+    request:
+      enabled: true
+      mime-types: text/xml,application/xml,application/json
+      min-request-size: 2048
+    response:
+      enabled: true
+
+hystrix:
+  command:
+    default:
+      execution:
+        isolation:
+          thread:
+            timeoutInMilliseconds: 10000
+      circuitBreaker:
+        requestVolumeThreshold: 20
+        errorThresholdPercentage: 50
+        sleepWindowInMilliseconds: 5000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,env,configprops
+  endpoint:
+    health:
+      show-details: when-authorized
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+  health:
+    redis:
+      enabled: true
+    db:
+      enabled: true
+
+logging:
+  level:
+    com.citi.wmp.risk: INFO
+    org.springframework.kafka: WARN
+    org.hibernate.SQL: WARN
+    org.hibernate.type.descriptor.sql.BasicBinder: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%X{traceId:-},%X{spanId:-}] %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%X{traceId:-},%X{spanId:-}] %logger{36} - %msg%n"
+  file:
+    name: logs/wmp-risk-service.log
+    max-size: 100MB
+    max-history: 30
+
+# 风险管理配置
+risk:
+  # 风险评估配置
+  assessment:
+    # 风险评分权重配置
+    weights:
+      account-balance: 0.2
+      transaction-frequency: 0.15
+      transaction-amount: 0.25
+      holding-concentration: 0.2
+      market-volatility: 0.1
+      credit-rating: 0.1
+    # 风险等级阈值
+    thresholds:
+      low: 30
+      medium: 60
+      high: 80
+  
+  # 风险监控配置
+  monitoring:
+    # 实时监控间隔（秒）
+    real-time-interval: 30
+    # 批量监控间隔（分钟）
+    batch-interval: 5
+    # 风险预警阈值
+    alert-thresholds:
+      position-concentration: 0.3
+      daily-loss-limit: 0.05
+      portfolio-var: 0.02
+  
+  # 风险限额配置
+  limits:
+    # 单笔交易限额
+    single-transaction:
+      low-risk: 1000000
+      medium-risk: 500000
+      high-risk: 100000
+    # 日交易限额
+    daily-transaction:
+      low-risk: 5000000
+      medium-risk: 2000000
+      high-risk: 500000
+    # 持仓集中度限额
+    position-concentration:
+      single-product: 0.2
+      single-sector: 0.3
+      single-region: 0.4
+  
+  # 风险通知配置
+  notification:
+    # 通知渠道
+    channels:
+      - email
+      - sms
+      - system
+    # 通知级别
+    levels:
+      info: 1
+      warning: 2
+      critical: 3
+      emergency: 4
+    # 通知频率限制（分钟）
+    rate-limit:
+      info: 60
+      warning: 30
+      critical: 10
+      emergency: 5
+
+# Swagger配置
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+  packages-to-scan: com.citi.wmp.risk.controller
+  show-actuator: true
+
+---
+spring:
+  profiles: dev
+  jpa:
+    show-sql: true
+    hibernate:
+      ddl-auto: update
+
+logging:
+  level:
+    com.citi.wmp.risk: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+
+---
+spring:
+  profiles: test
+  datasource:
+    url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+  h2:
+    console:
+      enabled: true
+
+---
+spring:
+  profiles: prod
+  jpa:
+    show-sql: false
+    hibernate:
+      ddl-auto: validate
+
+logging:
+  level:
+    com.citi.wmp.risk: INFO
+    org.hibernate.SQL: WARN
+    org.hibernate.type.descriptor.sql.BasicBinder: WARN

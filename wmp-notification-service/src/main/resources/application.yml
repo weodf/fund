@@ -1,0 +1,391 @@
+server:
+  port: 8085
+  servlet:
+    context-path: /notification
+
+spring:
+  application:
+    name: wmp-notification-service
+  profiles:
+    active: dev
+  
+  # 数据源配置
+  datasource:
+    url: jdbc:mysql://43.134.35.8:3306/wmp_notification?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: wmp_user
+    password: wmp_password
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+  
+  # JPA配置
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQL8Dialect
+        format_sql: true
+        use_sql_comments: true
+        jdbc:
+          batch_size: 20
+        order_inserts: true
+        order_updates: true
+  
+  # Redis配置
+  redis:
+    host: 43.134.35.8
+    port: 6379
+    password: wmp_password
+    database: 5
+    timeout: 5000ms
+    lettuce:
+      pool:
+        max-active: 20
+        max-idle: 10
+        min-idle: 5
+        max-wait: 2000ms
+  
+  # Kafka配置
+  kafka:
+    bootstrap-servers: 43.134.35.8:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      retries: 3
+      batch-size: 16384
+      linger-ms: 5
+      buffer-memory: 33554432
+    consumer:
+      group-id: notification-service
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      properties:
+        spring.json.trusted.packages: "com.citi.wmp.*"
+    listener:
+      ack-mode: manual_immediate
+      concurrency: 3
+  
+  # 邮件配置
+  mail:
+    host: smtp.example.com
+    port: 587
+    username: notification@example.com
+    password: mail_password
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+  
+  # 缓存配置
+  cache:
+    type: redis
+    redis:
+      time-to-live: 3600000
+      cache-null-values: false
+  
+  # Spring Cloud Config
+  cloud:
+    config:
+      uri: http://localhost:8888
+      fail-fast: true
+      retry:
+        initial-interval: 1000
+        max-attempts: 6
+        max-interval: 2000
+        multiplier: 1.1
+
+# Eureka配置
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+    registry-fetch-interval-seconds: 30
+  instance:
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 30
+    lease-expiration-duration-in-seconds: 90
+    metadata-map:
+      version: 1.0.0
+      description: Notification Service
+
+# Feign配置
+feign:
+  hystrix:
+    enabled: true
+  client:
+    config:
+      default:
+        connect-timeout: 5000
+        read-timeout: 10000
+        logger-level: basic
+
+# Hystrix配置
+hystrix:
+  command:
+    default:
+      execution:
+        isolation:
+          thread:
+            timeout-in-milliseconds: 10000
+      circuit-breaker:
+        request-volume-threshold: 20
+        error-threshold-percentage: 50
+        sleep-window-in-milliseconds: 5000
+
+# 管理端点配置
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,env,configprops
+  endpoint:
+    health:
+      show-details: when-authorized
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+# 日志配置
+logging:
+  level:
+    com.citi.wmp.notification: INFO
+    org.springframework.kafka: WARN
+    org.springframework.mail: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: logs/notification-service.log
+    max-size: 100MB
+    max-history: 30
+
+# Swagger文档配置
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+  info:
+    title: Notification Service API
+    description: 财富管理平台通知服务API文档
+    version: 1.0.0
+    contact:
+      name: WMP Team
+      email: wmp-team@citi.com
+
+# 通知服务配置
+notification:
+  # 通知渠道配置
+  channels:
+    email:
+      enabled: true
+      template-path: classpath:templates/email/
+      default-from: notification@example.com
+      retry-attempts: 3
+      retry-delay: 5000
+    sms:
+      enabled: true
+      provider: aliyun
+      access-key: your-access-key
+      access-secret: your-access-secret
+      sign-name: 财富管理平台
+      retry-attempts: 3
+      retry-delay: 3000
+    push:
+      enabled: true
+      provider: firebase
+      config-file: classpath:firebase-service-account.json
+      retry-attempts: 3
+      retry-delay: 2000
+    websocket:
+      enabled: true
+      endpoint: /ws/notifications
+      allowed-origins: "*"
+    wechat:
+      enabled: false
+      app-id: your-app-id
+      app-secret: your-app-secret
+      retry-attempts: 3
+      retry-delay: 3000
+  
+  # 通知模板配置
+  templates:
+    cache-enabled: true
+    cache-duration: 3600
+    default-language: zh-CN
+    supported-languages:
+      - zh-CN
+      - en-US
+  
+  # 通知限流配置
+  rate-limit:
+    enabled: true
+    email:
+      per-user-per-hour: 50
+      per-user-per-day: 200
+    sms:
+      per-user-per-hour: 10
+      per-user-per-day: 50
+    push:
+      per-user-per-hour: 100
+      per-user-per-day: 500
+  
+  # 通知优先级配置
+  priority:
+    high:
+      max-retry: 5
+      retry-interval: 1000
+      timeout: 30000
+    medium:
+      max-retry: 3
+      retry-interval: 3000
+      timeout: 60000
+    low:
+      max-retry: 2
+      retry-interval: 5000
+      timeout: 120000
+  
+  # 通知监控配置
+  monitoring:
+    enabled: true
+    metrics:
+      enabled: true
+      export-interval: 60
+    alerts:
+      enabled: true
+      failure-threshold: 10
+      success-rate-threshold: 0.95
+  
+  # 通知存储配置
+  storage:
+    retention-days: 90
+    cleanup-enabled: true
+    cleanup-schedule: "0 2 * * *"
+    archive-enabled: true
+    archive-after-days: 30
+
+---
+# 开发环境配置
+spring:
+  profiles: dev
+  datasource:
+    url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: 
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+
+logging:
+  level:
+    com.citi.wmp.notification: DEBUG
+    org.springframework.mail: DEBUG
+
+notification:
+  channels:
+    email:
+      enabled: false
+    sms:
+      enabled: false
+    push:
+      enabled: false
+  monitoring:
+    alerts:
+      enabled: false
+
+---
+# 测试环境配置
+spring:
+  profiles: test
+  datasource:
+    url: jdbc:mysql://test-db:3306/wmp_notification_test
+  kafka:
+    bootstrap-servers: test-kafka:9092
+  redis:
+    host: test-redis
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://test-eureka:8761/eureka/
+
+notification:
+  channels:
+    email:
+      retry-attempts: 1
+    sms:
+      retry-attempts: 1
+    push:
+      retry-attempts: 1
+  rate-limit:
+    enabled: false
+
+---
+# 生产环境配置
+spring:
+  profiles: prod
+  datasource:
+    url: jdbc:mysql://prod-db:3306/wmp_notification
+    hikari:
+      maximum-pool-size: 50
+  kafka:
+    bootstrap-servers: prod-kafka-1:9092,prod-kafka-2:9092,prod-kafka-3:9092
+  redis:
+    host: prod-redis
+    password: ${REDIS_PASSWORD}
+  mail:
+    password: ${MAIL_PASSWORD}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://prod-eureka-1:8761/eureka/,http://prod-eureka-2:8761/eureka/
+
+logging:
+  level:
+    com.citi.wmp.notification: WARN
+    org.springframework.mail: WARN
+    org.hibernate.SQL: WARN
+    org.hibernate.type.descriptor.sql.BasicBinder: WARN
+
+notification:
+  channels:
+    sms:
+      access-key: ${SMS_ACCESS_KEY}
+      access-secret: ${SMS_ACCESS_SECRET}
+    wechat:
+      enabled: true
+      app-id: ${WECHAT_APP_ID}
+      app-secret: ${WECHAT_APP_SECRET}
+  monitoring:
+    alerts:
+      failure-threshold: 5
+      success-rate-threshold: 0.98
